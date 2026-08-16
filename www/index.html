@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Changify v2 — Habit Tracker & Rewards</title>
+  <!-- Google Fonts & Stylesheets -->
+  <link rel="stylesheet" href="css/design-system.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/views.css">
+  <link rel="stylesheet" href="css/animations.css">
+</head>
+<body>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <div class="app">
+
+    <!-- Header (Hidden on Auth view) -->
+    <header id="app-header" class="header" style="display: none;">
+      <div class="header-title text-gradient">Changify v2</div>
+      <div class="header-actions">
+        <!-- Notification Button -->
+        <button id="header-notif-btn" class="btn btn-ghost" style="padding: 8px; border-radius: 50%; position: relative;">
+          🔔
+          <span id="notif-badge" style="position: absolute; top: 2px; right: 2px; width: 8px; height: 8px; background: var(--error); border-radius: 50%; display: none;"></span>
+        </button>
+        <!-- Streak Display -->
+        <div class="chip chip-accent">
+          <span>🔥</span> <span id="header-streak-count">0</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- VIEWS -->
+
+    <!-- 1. Authentication View -->
+    <div id="auth-view" class="view auth-view active">
+      <div class="auth-card anim-popIn">
+        <div class="auth-header">
+          <span class="auth-logo">🌱</span>
+          <h1 class="auth-title text-gradient" id="auth-view-title">Welcome back</h1>
+          <p class="auth-subtitle" id="auth-view-subtitle">Log in to continue your growth journey</p>
+        </div>
+
+        <form id="auth-form" onsubmit="event.preventDefault();">
+          <input type="hidden" id="auth-mode" value="signin">
+
+          <!-- Sign Up Only Fields -->
+          <div class="input-group signup-only" style="display: none;">
+            <label class="input-label" for="auth-name">Full Name</label>
+            <input type="text" id="auth-name" class="input-field" placeholder="John Doe">
+          </div>
+
+          <div class="input-group">
+            <label class="input-label" for="auth-email">Email Address</label>
+            <input type="email" id="auth-email" class="input-field" placeholder="name@domain.com" required>
+          </div>
+
+          <div class="input-group">
+            <label class="input-label" for="auth-password">Password</label>
+            <div style="position: relative; width: 100%;">
+              <input type="password" id="auth-password" class="input-field" placeholder="••••••••" required>
+              <span id="toggle-password" style="position: absolute; right: 16px; top: 14px; cursor: pointer; opacity: 0.6;">👁️</span>
+            </div>
+          </div>
+
+          <!-- Sign Up Only Fields -->
+          <div class="input-group signup-only" style="display: none;">
+            <label class="input-label" for="auth-mobile">Mobile Number (Optional)</label>
+            <input type="tel" id="auth-mobile" class="input-field" placeholder="9876543210">
+          </div>
+
+          <div class="input-group signup-only" style="display: none;">
+            <label class="input-label" for="auth-age-group">Age Group</label>
+            <select id="auth-age-group" class="select-field">
+              <option value="18-30">Youth (18-30)</option>
+              <option value="30-55">Professional (30-55)</option>
+              <option value="55-80">Senior (55-80)</option>
+            </select>
+          </div>
+
+          <!-- Admin Override Option -->
+          <div class="input-group">
+            <label class="input-label" for="auth-role">Login Role</label>
+            <select id="auth-role" class="select-field">
+              <option value="user">Standard User</option>
+              <option value="admin">Verifier/Admin</option>
+            </select>
+          </div>
+
+          <button id="auth-submit-btn" class="btn btn-primary btn-block" style="margin-top: 12px;">Sign In</button>
+        </form>
+
+        <p class="auth-toggle-link" id="auth-toggle-container">
+          New to Changify?<span id="auth-mode-toggle">Sign Up</span>
+        </p>
+
+        <!-- Forgot Password Option -->
+        <p style="text-align: center; margin-top: 12px; font-size: 12px;">
+          <a href="#" id="forgot-password-link" style="color: var(--text-secondary); text-decoration: none;">Forgot Password?</a>
+        </p>
+      </div>
+    </div>
+
+    <!-- 2. Dashboard / Tasks View -->
+    <div id="tasks-view" class="view">
+      <div class="user-welcome">
+        <img id="user-avatar-img" class="welcome-avatar" src="assets/placeholder-avatar.png" alt="Avatar" onerror="this.src='https://api.dicebear.com/7.x/bottts/svg?seed=fallback'">
+        <div class="welcome-text">
+          <h2 id="welcome-name">Hello, User!</h2>
+          <p id="welcome-date">Today is Monday, Jan 1</p>
+        </div>
+      </div>
+
+      <!-- Stats Grid -->
+      <div class="stats-row">
+        <div class="stat-item">
+          <span id="stats-credits" class="stat-val text-gradient">0</span>
+          <span class="stat-lbl">Credits</span>
+        </div>
+        <div class="stat-item">
+          <span id="stats-level" class="stat-val text-gradient">1</span>
+          <span class="stat-lbl">Level</span>
+        </div>
+        <div class="stat-item">
+          <span id="stats-xp" class="stat-val text-gradient">0</span>
+          <span class="stat-lbl">XP Earned</span>
+        </div>
+      </div>
+
+      <!-- Level Progress Card -->
+      <div class="level-progress-section">
+        <div class="level-meta">
+          <span>Level <span id="progress-current-level">1</span></span>
+          <span id="progress-xp-text">0 / 200 XP</span>
+        </div>
+        <div class="progress-bar">
+          <div id="level-progress-fill" class="progress-fill" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <!-- Tasks Header & List -->
+      <h3 style="font-size: 16px; font-weight: 800; margin-bottom: 12px;">Daily Growth Habits</h3>
+      <div id="task-list-container" class="task-list">
+        <!-- Dynamic Task Cards -->
+      </div>
+
+      <!-- FAB for Adding Task -->
+      <button id="add-task-fab" class="fab">+</button>
+    </div>
+
+    <!-- 3. Rewards View -->
+    <div id="rewards-view" class="view">
+      <div class="card" style="margin-bottom: 16px; padding: 16px;">
+        <h3 style="font-size: 14px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase;">Available Credits</h3>
+        <p style="font-size: 32px; font-weight: 800; color: var(--warning); margin-top: 4px;">🪙 <span id="rewards-credit-balance">0</span></p>
+        <div style="display: flex; gap: 8px; margin-top: 12px;">
+          <button id="withdraw-upi-btn" class="btn btn-secondary btn-sm" style="flex: 1;">Withdraw to UPI 💳</button>
+        </div>
+      </div>
+
+      <h3 style="font-size: 16px; font-weight: 800; margin-bottom: 12px;">Redeem Rewards</h3>
+      <div id="rewards-grid-container" class="rewards-grid">
+        <!-- Dynamic Reward Cards -->
+      </div>
+    </div>
+
+    <!-- 4. Growth Journal View -->
+    <div id="growth-view" class="view">
+      <!-- Create Entry Card -->
+      <div class="card" style="margin-bottom: 20px;">
+        <h3 style="font-size: 15px; font-weight: 800; margin-bottom: 12px;">How was your day?</h3>
+        <!-- Mood Selector -->
+        <div id="journal-mood-picker" class="mood-picker">
+          <span class="mood-option selected" data-mood="😊">😊</span>
+          <span class="mood-option" data-mood="🌿">🌿</span>
+          <span class="mood-option" data-mood="🔋">🔋</span>
+          <span class="mood-option" data-mood="😴">😴</span>
+          <span class="mood-option" data-mood="⚠️">⚠️</span>
+        </div>
+
+        <div class="input-group" style="margin-bottom: 12px;">
+          <textarea id="journal-note-input" class="input-field" style="min-height: 80px; resize: none; padding: 12px;" placeholder="Write a reflection about your day..."></textarea>
+        </div>
+
+        <!-- Camera capture option -->
+        <div class="input-group" style="margin-bottom: 16px;">
+          <input type="file" id="journal-photo-input" accept="image/*" style="display: none;">
+          <button id="journal-photo-btn" class="btn btn-secondary btn-block btn-sm">📸 Add Progress Photo</button>
+          <div id="journal-photo-preview" style="display: none; margin-top: 12px; position: relative;">
+            <img src="" style="width: 100%; height: 160px; object-fit: cover; border-radius: var(--radius-md);">
+            <span id="remove-journal-photo" style="position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.6); color: white; padding: 4px 8px; border-radius: var(--radius-full); cursor: pointer; font-size: 12px;">✕</span>
+          </div>
+        </div>
+
+        <button id="save-journal-btn" class="btn btn-primary btn-block">Save Growth Log</button>
+      </div>
+
+      <h3 style="font-size: 16px; font-weight: 800; margin-bottom: 12px;">Journal History</h3>
+      <div id="journal-list-container" class="journal-list">
+        <!-- Dynamic Journal Entries -->
+      </div>
+    </div>
+
+    <!-- 5. Profile & Settings View -->
+    <div id="profile-view" class="view">
+      <div class="profile-header">
+        <div class="profile-avatar-wrapper">
+          <img id="profile-avatar-img" class="avatar avatar-xl" src="assets/placeholder-avatar.png" alt="Profile" onerror="this.src='https://api.dicebear.com/7.x/bottts/svg?seed=fallback'">
+          <label for="avatar-upload-file" class="profile-avatar-edit">✏️</label>
+          <input type="file" id="avatar-upload-file" accept="image/*" style="display: none;">
+        </div>
+        <h2 id="profile-display-name" class="profile-name">Full Name</h2>
+        <p id="profile-display-email" class="profile-email">email@domain.com</p>
+      </div>
+
+      <!-- Settings List -->
+      <div class="settings-section">
+        <h3 class="settings-title">App Preferences</h3>
+        <div class="settings-list">
+          <div class="settings-item" id="setting-theme-toggle">
+            <span class="settings-label">🌙 Dark / Light Mode</span>
+            <span class="settings-arrow">🌓</span>
+          </div>
+          <div class="settings-item" id="setting-export-data">
+            <span class="settings-label">📥 Export Data (JSON)</span>
+            <span class="settings-arrow">➔</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <h3 class="settings-title">Account Security</h3>
+        <div class="settings-list">
+          <div class="settings-item" id="setting-change-password">
+            <span class="settings-label">🔑 Change Password</span>
+            <span class="settings-arrow">➔</span>
+          </div>
+          <div class="settings-item" id="setting-delete-account" style="border: 1px solid rgba(255, 82, 82, 0.2);">
+            <span class="settings-label" style="color: var(--error);">🗑️ Delete Account</span>
+            <span class="settings-arrow">➔</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding: 12px; margin-top: 16px;">
+        <button id="logout-btn" class="btn btn-danger btn-block">Log Out Session</button>
+      </div>
+    </div>
+
+    <!-- 6. Notifications Modal / View (Accessible from header) -->
+    <div id="notifications-modal" class="modal-overlay">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 style="font-weight: 800;">Notifications</h3>
+          <span class="modal-close" id="close-notif-modal">&times;</span>
+        </div>
+        <div style="display: flex; gap: 8px; margin-bottom: 16px;">
+          <button id="notif-read-all-btn" class="btn btn-secondary btn-sm" style="flex: 1;">Mark All Read</button>
+          <button id="notif-clear-btn" class="btn btn-danger btn-sm" style="flex: 1;">Clear All</button>
+        </div>
+        <div id="notifications-list-container" class="notif-list" style="max-height: 50vh; overflow-y: auto;">
+          <!-- Dynamic Notifications -->
+        </div>
+      </div>
+    </div>
+
+    <!-- 7. Admin / Verifier Dashboard View -->
+    <div id="admin-view" class="view">
+      <div class="user-welcome">
+        <div class="welcome-text">
+          <h2>Admin / Verifier Panel</h2>
+          <p>Database and Proof Verification Console</p>
+        </div>
+      </div>
+
+      <!-- Quick Stats Card -->
+      <div class="card" style="margin-bottom: 16px; padding: 16px;">
+        <h3 style="font-size: 13px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase;">System Info</h3>
+        <div style="font-size: 13px; margin-top: 8px; line-height: 1.6;">
+          • Total Users: <strong id="admin-stats-users">0</strong><br>
+          • Total Tasks: <strong id="admin-stats-tasks">0</strong><br>
+          • Completed Tasks: <strong id="admin-stats-completions">0</strong>
+        </div>
+      </div>
+
+      <!-- Pending Verification Proofs -->
+      <h3 style="font-size: 15px; font-weight: 800; margin-bottom: 12px;">Pending Task Verification</h3>
+      <div id="admin-proofs-container" class="task-list" style="margin-bottom: 24px;">
+        <!-- Dynamic Pending Proof Submissions -->
+      </div>
+
+      <!-- All Users Management Directory -->
+      <h3 style="font-size: 15px; font-weight: 800; margin-bottom: 12px;">Users Directory</h3>
+      <div id="admin-users-container" class="task-list">
+        <!-- Dynamic User Listings -->
+      </div>
+
+      <div style="padding: 12px; margin-top: 16px;">
+        <button id="admin-logout-btn" class="btn btn-danger btn-block">Log Out Session</button>
+      </div>
+    </div>
+
+    <!-- MODALS -->
+
+    <!-- Add Task Modal -->
+    <div id="add-task-modal" class="modal-overlay">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 style="font-weight: 800;">Create Custom habit</h3>
+          <span class="modal-close" id="close-add-task-modal">&times;</span>
+        </div>
+        <form id="add-task-form" onsubmit="event.preventDefault();">
+          <div class="input-group">
+            <label class="input-label" for="task-title-input">Habit Name</label>
+            <input type="text" id="task-title-input" class="input-field" placeholder="E.g., Read for 20 mins" required>
+          </div>
+          <div class="input-group">
+            <label class="input-label" for="task-category-select">Category</label>
+            <select id="task-category-select" class="select-field">
+              <option value="Health">Health</option>
+              <option value="Fitness">Fitness</option>
+              <option value="Learning">Learning</option>
+              <option value="Work">Work</option>
+              <option value="Creativity">Creativity</option>
+              <option value="Social">Social</option>
+            </select>
+          </div>
+          <div class="input-group">
+            <label class="input-label" for="task-time-input">Daily Schedule Time</label>
+            <input type="time" id="task-time-input" class="input-field" value="09:00" required>
+          </div>
+          <div class="input-group">
+            <label class="input-label" for="task-duration-input">Duration (minutes)</label>
+            <input type="number" id="task-duration-input" class="input-field" value="15" required>
+          </div>
+          <div class="input-group">
+            <label class="input-label" for="task-proof-select">Verification Method</label>
+            <select id="task-proof-select" class="select-field">
+              <option value="0">Self Checklist (Instant Approval)</option>
+              <option value="1">Photo Verification (Requires Admin Review)</option>
+            </select>
+          </div>
+          <div style="display: flex; gap: 12px; margin-top: 20px;">
+            <button type="button" class="btn btn-secondary" style="flex: 1;" id="cancel-add-task-btn">Cancel</button>
+            <button type="submit" class="btn btn-primary" style="flex: 1;">Create</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Task Completion Proof Submission Modal -->
+    <div id="proof-modal" class="modal-overlay">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 style="font-weight: 800;">Verify Completion</h3>
+          <span class="modal-close" id="close-proof-modal">&times;</span>
+        </div>
+        <form id="proof-form" onsubmit="event.preventDefault();">
+          <input type="hidden" id="proof-task-id">
+          <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 16px; line-height: 1.4;">This habit requires photo proof to verify completion. Please capture/upload a photo showing you performed the task.</p>
+          <div class="input-group" style="margin-bottom: 16px;">
+            <input type="file" id="proof-photo-file" accept="image/*" style="display: none;">
+            <button type="button" id="proof-photo-btn" class="btn btn-secondary btn-block">📸 Capture/Choose Photo</button>
+            <div id="proof-photo-preview" style="display: none; margin-top: 12px; text-align: center;">
+              <img src="" style="width: 100%; height: 200px; object-fit: cover; border-radius: var(--radius-md); border: 1px solid var(--glass-border);">
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Submit Verification Proof</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Password Reset Modal -->
+    <div id="password-reset-modal" class="modal-overlay">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 style="font-weight: 800;">Forgot Password</h3>
+          <span class="modal-close" id="close-reset-modal">&times;</span>
+        </div>
+        <form id="reset-pwd-form" onsubmit="event.preventDefault();">
+          <div class="input-group">
+            <label class="input-label" for="reset-email-input">Email Address</label>
+            <input type="email" id="reset-email-input" class="input-field" placeholder="name@domain.com" required>
+          </div>
+          <div class="input-group">
+            <label class="input-label" for="reset-new-password">New Password</label>
+            <input type="password" id="reset-new-password" class="input-field" placeholder="••••••••" required>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block" style="margin-top: 12px;">Reset Password</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Withdraw UPI Modal -->
+    <div id="withdraw-modal" class="modal-overlay">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 style="font-weight: 800;">Withdraw Credits</h3>
+          <span class="modal-close" id="close-withdraw-modal">&times;</span>
+        </div>
+        <form id="withdraw-form" onsubmit="event.preventDefault();">
+          <div class="input-group">
+            <label class="input-label" for="withdraw-amount-input">Amount of Credits (100cr = ₹1)</label>
+            <input type="number" id="withdraw-amount-input" class="input-field" placeholder="Min 500 cr" min="500" required>
+          </div>
+          <div class="input-group">
+            <label class="input-label" for="withdraw-upi-input">UPI Address (VPA)</label>
+            <input type="text" id="withdraw-upi-input" class="input-field" placeholder="username@upi" required>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Confirm Withdrawal</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Change Password Modal -->
+    <div id="change-pwd-modal" class="modal-overlay">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 style="font-weight: 800;">Change Password</h3>
+          <span class="modal-close" id="close-change-pwd-modal">&times;</span>
+        </div>
+        <form id="change-pwd-form" onsubmit="event.preventDefault();">
+          <div class="input-group">
+            <label class="input-label" for="old-pwd-input">Old Password</label>
+            <input type="password" id="old-pwd-input" class="input-field" placeholder="••••••••" required>
+          </div>
+          <div class="input-group">
+            <label class="input-label" for="new-pwd-input">New Password</label>
+            <input type="password" id="new-pwd-input" class="input-field" placeholder="••••••••" required>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Change Password</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Delete Account Modal -->
+    <div id="delete-account-modal" class="modal-overlay">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 style="font-weight: 800; color: var(--error);">Delete Account</h3>
+          <span class="modal-close" id="close-delete-modal">&times;</span>
+        </div>
+        <form id="delete-account-form" onsubmit="event.preventDefault();">
+          <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 16px; line-height: 1.4;">Warning: This action is permanent and will cascade deletion across all tasks, logs, transactions, and user stats.</p>
+          <div class="input-group">
+            <label class="input-label" for="delete-pwd-input">Enter password to confirm</label>
+            <input type="password" id="delete-pwd-input" class="input-field" placeholder="••••••••" required>
+          </div>
+          <button type="submit" class="btn btn-danger btn-block">Permanently Delete Account</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Bottom Navigation Bar (Hidden on Auth view) -->
+    <nav id="app-nav" class="bottom-nav" style="display: none;">
+      <a class="nav-item active" data-view="tasks-view">
+        <span class="nav-item-icon">📋</span>
+        <span>Habits</span>
+      </a>
+      <a class="nav-item" data-view="rewards-view">
+        <span class="nav-item-icon">🎁</span>
+        <span>Rewards</span>
+      </a>
+      <a class="nav-item" data-view="growth-view">
+        <span class="nav-item-icon">🌱</span>
+        <span>Journal</span>
+      </a>
+      <a class="nav-item" data-view="profile-view">
+        <span class="nav-item-icon">👤</span>
+        <span>Profile</span>
+      </a>
+    </nav>
+
+  </div>
+
+  <!-- JavaScript App Logic Modules -->
+  <script src="js/api.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/tasks.js"></script>
+  <script src="js/rewards.js"></script>
+  <script src="js/growth.js"></script>
+  <script src="js/notifications.js"></script>
+  <script src="js/profile.js"></script>
+  <script src="js/admin.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
