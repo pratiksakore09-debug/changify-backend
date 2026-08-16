@@ -175,7 +175,7 @@ app.get('/api/tasks', authenticateToken, async (req, res) => {
       SELECT t.*, tc.completed_date, tc.status as completion_status, tc.proof_url, tc.proof_type
       FROM tasks t
       LEFT JOIN task_completions tc ON t.id = tc.task_id AND tc.completed_date = ?
-      WHERE t.user_id = ? AND t.is_active = 1
+      WHERE t.user_id = ? AND t.is_active = true
     `).all(today, req.user.id);
     res.json({ tasks });
   } catch (err) {
@@ -193,7 +193,7 @@ app.post('/api/tasks', authenticateToken, async (req, res) => {
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       req.user.id, title, category || 'General', description || '',
-      rewardCredits || 50, rewardXp || 25, scheduleTime || '09:00', durationMinutes || 15, requiresProof ? 1 : 0
+      rewardCredits || 50, rewardXp || 25, scheduleTime || '09:00', durationMinutes || 15, !!requiresProof
     );
     const task = await db.prepare('SELECT * FROM tasks WHERE id = ?').get(info.lastInsertRowid);
     res.status(201).json({ task });
@@ -214,7 +214,7 @@ app.put('/api/tasks/:id', authenticateToken, async (req, res) => {
       SET title = ?, category = ?, description = ?, reward_credits = ?, reward_xp = ?, schedule_time = ?, duration_minutes = ?, requires_proof = ?
       WHERE id = ?
     `).run(
-      title, category, description || '', rewardCredits || 50, rewardXp || 25, scheduleTime || '09:00', durationMinutes || 15, requiresProof ? 1 : 0,
+      title, category, description || '', rewardCredits || 50, rewardXp || 25, scheduleTime || '09:00', durationMinutes || 15, !!requiresProof,
       req.params.id
     );
 
@@ -251,7 +251,7 @@ app.post('/api/tasks/:id/complete', authenticateToken, async (req, res) => {
       return res.status(400).json({ error: 'Task already completed today' });
     }
 
-    const requiresProof = task.requires_proof === 1;
+    const requiresProof = task.requires_proof === true;
     const initialStatus = requiresProof ? 'pending' : 'approved';
 
     // Insert completion
@@ -343,7 +343,7 @@ app.get('/api/tasks/history', authenticateToken, async (req, res) => {
 // --- REWARDS ENDPOINTS ---
 app.get('/api/rewards', authenticateToken, async (req, res) => {
   try {
-    const rewardsList = await db.prepare('SELECT * FROM rewards WHERE is_active = 1').all();
+    const rewardsList = await db.prepare('SELECT * FROM rewards WHERE is_active = true').all();
     res.json({ rewards: rewardsList });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -352,7 +352,7 @@ app.get('/api/rewards', authenticateToken, async (req, res) => {
 
 app.post('/api/rewards/:id/purchase', authenticateToken, async (req, res) => {
   try {
-    const reward = await db.prepare('SELECT * FROM rewards WHERE id = ? AND is_active = 1').get(req.params.id);
+    const reward = await db.prepare('SELECT * FROM rewards WHERE id = ? AND is_active = true').get(req.params.id);
     if (!reward) return res.status(404).json({ error: 'Reward not found' });
 
     const user = await db.prepare('SELECT credits FROM users WHERE id = ?').get(req.user.id);
@@ -467,7 +467,7 @@ app.get('/api/notifications', authenticateToken, async (req, res) => {
 
 app.post('/api/notifications/read-all', authenticateToken, async (req, res) => {
   try {
-    await db.prepare('UPDATE notifications SET is_read = 1 WHERE user_id = ?').run(req.user.id);
+    await db.prepare('UPDATE notifications SET is_read = true WHERE user_id = ?').run(req.user.id);
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: err.message });

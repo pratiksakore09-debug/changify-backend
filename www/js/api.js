@@ -1,26 +1,7 @@
 /* API Client for Changify v2 */
 
 const getApiBase = () => {
-  if (localStorage.getItem('changify_v2_api_base')) {
-    return localStorage.getItem('changify_v2_api_base');
-  }
-  
-  // Detect Capacitor/mobile webview wrapper
-  const isMobileApp = window.hasOwnProperty('Capacitor') || 
-                      navigator.userAgent.includes('Android') || 
-                      navigator.userAgent.includes('iPhone') || 
-                      navigator.userAgent.includes('iPad') ||
-                      window.location.origin.startsWith('file://');
-
-  if (isMobileApp) {
-    return 'https://dictionaries-monkey-fortune-winter.trycloudflare.com'; // Cloudflare Tunnel bypass
-  }
-
-  const hostname = window.location.hostname;
-  if (hostname === 'localhost' || hostname === '127.0.0.1') {
-    return 'http://localhost:3000';
-  }
-  return window.location.origin;
+  return 'https://changify-backend.onrender.com';
 };
 
 const API_BASE = getApiBase();
